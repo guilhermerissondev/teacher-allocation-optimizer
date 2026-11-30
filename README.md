@@ -8,6 +8,12 @@ A versão 2.0 torna o critério de elegibilidade uma escolha do usuário na
 importação: perfil da disciplina, cluster com perfil preferencial ou cluster
 puro. O padrão continua sendo perfil da disciplina, idêntico à versão 1.0.
 
+## Experimente com dados sintéticos
+
+[Abra a demonstração do módulo 52](https://guilhermerissondev.github.io/demo/teacher-allocation/#/dashboard) para explorar uma rodada já processada com uma base sintética. Para executar uma nova otimização, use a aplicação local e a [planilha de exemplo](exemplos/BASE_DEMONSTRACAO_ANONIMIZADA_M52.xlsx).
+
+A API em FastAPI valida a planilha antes de iniciar a alocação. O motor CP-SAT combina o critério de elegibilidade escolhido com disponibilidade e limites de carga. Se um docente estiver disponível apenas pela manhã, uma oferta à noite precisa de outro candidato elegível. Depois da otimização, a auditoria confere conflitos e carga horária. O painel mostra a cobertura e as ofertas que precisam de revisão.
+
 ## Início rápido no Windows
 
 1. Instale Python 3.12 ou 3.13 estável, 64 bits.
