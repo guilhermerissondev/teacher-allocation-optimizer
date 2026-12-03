@@ -1,89 +1,90 @@
-# Ferramenta de Alocação Docente — versão 2.0
+<p align="center"><img src="docs/assets/banner.png" alt="teacher-allocation-optimizer — Auditable instructor scheduling engine with OR-Tools CP-SAT &amp; React dashboard." width="100%"></p>
 
-Versão de produção local para operação individual em Windows e apresentação executiva. O pacote
-reúne validação da planilha, alocação CP-SAT auditável, Dashboard, Insights e um
-motor secundário isolado para simulação de cenários.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12%2B-123F8F?style=flat-square&labelColor=1B2632" alt="Python 3.12+"/>
+  <img src="https://img.shields.io/badge/Backend-FastAPI-009688?style=flat-square&labelColor=1B2632" alt="FastAPI"/>
+  <img src="https://img.shields.io/badge/Solver-OR--Tools%20CP--SAT-2563EB?style=flat-square&labelColor=1B2632" alt="OR-Tools CP-SAT"/>
+  <img src="https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-3B82F6?style=flat-square&labelColor=1B2632" alt="React + TypeScript"/>
+  <img src="https://img.shields.io/badge/License-MIT-475569?style=flat-square&labelColor=1B2632" alt="MIT License"/>
+</p>
 
-A versão 2.0 torna o critério de elegibilidade uma escolha do usuário na
-importação: perfil da disciplina, cluster com perfil preferencial ou cluster
-puro. O padrão continua sendo perfil da disciplina, idêntico à versão 1.0.
+<p align="center">Leia em <a href="README.pt-BR.md">Português</a></p>
 
-## Experimente com dados sintéticos
+Production local scheduling engine that validates module spreadsheets, runs an auditable **OR-Tools CP-SAT** optimization solver via **FastAPI**, and isolates "what-if" scenario simulations from the primary solver. Cuts academic instructor allocation from weeks in spreadsheets to minutes (~200 instructors across 350+ classes per module).
 
-[Abra a demonstração do módulo 52](https://guilhermerissondev.github.io/demo/teacher-allocation/#/dashboard) para explorar uma rodada já processada com uma base sintética. Para executar uma nova otimização, use a aplicação local e a [planilha de exemplo](exemplos/BASE_DEMONSTRACAO_ANONIMIZADA_M52.xlsx).
+Live synthetic demo: [guilhermerissondev.github.io/demo/teacher-allocation](https://guilhermerissondev.github.io/demo/teacher-allocation/#/dashboard) · Sample workbook: [`exemplos/BASE_DEMONSTRACAO_ANONIMIZADA_M52.xlsx`](exemplos/BASE_DEMONSTRACAO_ANONIMIZADA_M52.xlsx)
 
-A API em FastAPI valida a planilha antes de iniciar a alocação. O motor CP-SAT combina o critério de elegibilidade escolhido com disponibilidade e limites de carga. Se um docente estiver disponível apenas pela manhã, uma oferta à noite precisa de outro candidato elegível. Depois da otimização, a auditoria confere conflitos e carga horária. O painel mostra a cobertura e as ofertas que precisam de revisão.
+<p align="center"><img src="docs/assets/hld-light.png" alt="High-level architecture" width="100%"></p>
 
-## Início rápido no Windows
+## Run locally
 
-1. Instale Python 3.12 ou 3.13 estável, 64 bits.
-2. Execute `OPTIMAL.bat`. Ele verifica as dependências da máquina e, quando
-   falta alguma, pergunta se deve instalá-la antes de iniciar.
-3. O navegador abrirá em `http://127.0.0.1:8000`.
+```bash
+# 1. Install Python dependencies (Python 3.12 or 3.13)
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 
-Quem preferir os passos separados executa `scripts\instalar.ps1` uma única vez e
-depois `iniciar.ps1`.
+# 2. Build the React/TypeScript frontend (requires Node.js 20.19+ / 22.12+)
+cd frontend && npm ci && npm run build && cd ..
 
-No pacote de distribuição o frontend já vem compilado e a aplicação roda
-somente com Python. Num clone deste repositório, não: `frontend/dist` é
-artefato de build e fica fora do controle de versão. Na primeira execução o
-`OPTIMAL.bat` compila a interface sozinho e regera o manifesto de integridade —
-isso exige Node.js 20.19+, 22.12+ ou superior instalado. Quem preferir compilar
-antes executa `scripts\construir_frontend.ps1`.
+# 3. Launch the local production server (opens http://127.0.0.1:8000)
+python executar.py
+# Windows quickstart: OPTIMAL.bat (or .\iniciar.ps1)
+```
 
-## Fluxo de uso
+Verify all backend, solver, and contrast QA checks:
 
-1. Em **Processamento**, selecione explicitamente o módulo e o critério de
-   elegibilidade, e envie a planilha.
-2. Corrija bloqueios ou confirme ressalvas da validação.
-3. Execute o motor principal e acompanhe validação, otimização, auditoria e publicação da rodada-base.
-4. Consulte **Dashboard** e **Insights** usando somente resultados publicados.
-5. Em **Cenários**, crie uma simulação isolada, altere premissas, reprocesse, compare e promova somente quando os guardrails aprovarem. A promoção torna o cenário a referência oficial do módulo; a rodada-base não é oficial por si só.
+```bash
+python -m unittest discover -s backend/tests -p "test_*.py" -v
+python -m unittest discover -s engines/primary/tests -p "test_*.py" -v
+python -m unittest discover -s engines/scenarios/tests -p "test_*.py" -v
+python -m unittest discover -s scripts/tests -p "test_*.py" -v
+python scripts/auditar_contraste.py
+python scripts/integridade_release.py --verificar
+```
 
-## Arquitetura do pacote
+Or paste this into your AI coding agent:
 
 ```text
-vbeta2.0/
-├── backend/              API FastAPI, SQLite e orquestração
-├── frontend/             React/TypeScript e build pronto em dist/
-├── engines/primary/      solver principal preservado
-├── engines/scenarios/    solver secundário exclusivo de cenários
-├── docs/                 documentação executiva, funcional e técnica
-├── scripts/              instalação e testes
-├── data/                 marcador; dados reais ficam fora do pacote
-├── executar.py           launcher local de produção
-└── iniciar.ps1           atalho de execução no Windows
+Read AGENTS.md and set up teacher-allocation-optimizer locally on my machine. Verify the backend and engine unittest suites pass, build frontend/dist if needed, and verify release integrity.
 ```
 
-Os motores são deliberadamente separados. A aba Cenários nunca modifica nem
-substitui automaticamente o solver principal.
+## Key capabilities & workflow
 
-## Documentação
+| Stage | What happens | Output |
+|---|---|---|
+| **1. Upload & Validation** | FastAPI validates workbook schema, blocking errors, and eligibility criterion (`discipline profile`, `cluster with preference`, or `pure cluster`) | Validated module snapshot in SQLite |
+| **2. Primary CP-SAT Solve** | `engines/primary/` matches instructors, shifts, and workload limits using Google OR-Tools CP-SAT | Auditable baseline run |
+| **3. Conflict & Load Audit** | Verifies zero overlapping shift conflicts, checks workload bounds, and flags offers needing manual review | Published **Dashboard** & **Insights** |
+| **4. Isolated Scenarios** | `engines/scenarios/` clones a snapshot to test premise changes and guardrails without mutating the primary solver | Official module reference upon promotion |
 
-Comece por [Visão executiva](docs/00_VISAO_EXECUTIVA.md) e
-[Instalação e operação](docs/06_INSTALACAO_E_OPERACAO.md). As regras de negócio,
-arquitetura, solvers, API, interface, segurança, homologação e solução de
-problemas estão detalhadas no diretório `docs`.
+## Architecture
 
-## Segurança
+| Concern | How | Decision |
+|---|---|---|
+| Solver isolation | Separate `engines/primary/` and `engines/scenarios/` packages | Scenario experiments can never regress or mutate the primary production solver |
+| Persistence & locking | Local SQLite + OS-level file lock (`scripts/bloqueio_dados.py`) | Prevents concurrent writes to operational data while staying zero-ops |
+| Eligibility flexibility | User-selectable criterion at import time (v2.0) | Keeps discipline-profile default parity with v1.0 while enabling cluster modes |
+| Supply-chain integrity | `MANIFESTO_RELEASE.json`, SHA checks, and CycloneDX SBOMs | Guarantees local release packages match verified QA artifacts |
+| UI accessibility | Automated contrast audit (`scripts/auditar_contraste.py`) | Fails verification if any light/dark surface pair drops below `4.5:1` |
 
-Esta versão foi desenhada para uso local em `127.0.0.1`. Ela não possui
-autenticação nem TLS e não deve ser publicada em rede. Planilhas e resultados
-podem conter dados pessoais; consulte a documentação de segurança antes de
-copiar, compartilhar ou reter os artefatos.
+### Repository
 
-## Verificação
-
-```powershell
-.\scripts\testar.ps1
+```text
+teacher-allocation-optimizer/
+├── backend/              FastAPI app, SQLite persistence & orchestration
+├── engines/
+│   ├── primary/          Preserved primary OR-Tools CP-SAT solver
+│   └── scenarios/        Isolated secondary scenario simulation solver
+├── frontend/             React + TypeScript dashboard & scenario UI
+├── docs/                 Executive, architecture, business rules, QA & assets
+├── scripts/              Installers, e2e API checks, contrast audit & release integrity
+├── exemplos/             Anonymized Module 52 synthetic demonstration workbook
+├── executar.py           Local production launcher (127.0.0.1:8000)
+├── OPTIMAL.bat           Windows zero-setup launcher
+└── MANIFESTO_RELEASE.json  Verified release integrity manifest & SBOM metadata
 ```
 
-O release registra versão, testes, hashes e limitações conhecidas nos documentos
-de qualidade e homologação. Consulte também as [evidências de QA](docs/evidencias/README.md)
-e os [avisos de terceiros](THIRD_PARTY_NOTICES.md).
+## Links
 
-Para conferir se nenhum arquivo do pacote foi alterado depois da homologação:
-
-```powershell
-python .\scripts\integridade_release.py --verificar
-```
+[Architecture](ARCHITECTURE.md) · [Executive docs (PT-BR)](docs/00_VISAO_EXECUTIVA.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE) · [Português](README.pt-BR.md)
